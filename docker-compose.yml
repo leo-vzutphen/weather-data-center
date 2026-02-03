@@ -1,0 +1,17 @@
+﻿services:
+  pgsql:
+    image: postgres
+    restart: always
+    container_name: pgsql
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: "{DB_NAME:-weather_app}"
+      POSTGRES_USER: "{DB_USER:-weather_app}"
+      POSTGRES_PASSWORD: "{DB_PASSWORD:-weather_app}"
+
+
+volumes:
+  pg_data:
