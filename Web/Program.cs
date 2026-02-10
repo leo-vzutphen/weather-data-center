@@ -1,4 +1,4 @@
-using Application.Extensions;
+using Application.Services.Weather;
 using Data.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Migrator;
@@ -27,7 +27,7 @@ builder.Services.AddDbContextFactory<WeatherDbContext>(opt =>
     opt.UseNpgsql(cs));
 
 builder.Services.AddMudServices();
-builder.Services.AddWeatherDataServices(builder.Configuration);
+builder.Services.AddScoped<WeatherService>();
 
 var app = builder.Build();
 
