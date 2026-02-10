@@ -1,0 +1,101 @@
+﻿@page "/"
+@page "/weather/overview"
+
+@using Data
+@using Application.Services.Weather
+
+@inject WeatherService WeatherService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+
+<PageTitle>Weather - Overview</PageTitle>
+
+<MudPaper Class="pa-4">
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudText Typo="Typo.h5">Temperature Trend</MudText>
+            <MudChart ChartType="ChartType.Line"
+                      ChartSeries="@Series"
+                      XAxisLabels="@XAxisLabels"
+                      Height="350"
+                      Width="100%"
+                      ChartOptions="options" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudText Typo="Typo.h5">Current Radar (NL)</MudText>
+            <MudImage Src="https://image.buienradar.nl/2.0/image/single/RadarMapRainNL?height=700&width=765&renderBackground=True&renderBranding=False&renderText=True"
+                      Alt="Current weather radar reflectivity in the Netherlands"
+                      Style="width:100%" />
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h5" Class="mt-4">Weather Readings</MudText>
+    <MudTable Items="_items" Dense="true" Class="mt-4">
+        <HeaderContent>
+            <MudTh>ObservedAt</MudTh>
+            <MudTh>Temp °C</MudTh>
+            <MudTh>Humidity %</MudTh>
+            <MudTh>Wind km/h</MudTh>
+            <MudTh>Source</MudTh>
+            <MudTh>Notes</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="ObservedAt">@context.ObservedAt.LocalDateTime.ToString("dd/MM/yyyy HH:mm")</MudTd>
+            <MudTd DataLabel="Temp">@context.TemperatureC</MudTd>
+            <MudTd DataLabel="Humidity">@context.Humidity</MudTd>
+            <MudTd DataLabel="Wind">@context.WindKmh</MudTd>
+            <MudTd DataLabel="Source">@context.Source</MudTd>
+            <MudTd DataLabel="Notes">@context.Notes</MudTd>
+            <MudTd DataLabel="Actions">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => EditReading(context.Id))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private readonly ChartOptions options = new();
+    private List<WeatherReading> _items = new();
+    public List<ChartSeries> Series = new();
+    public string[] XAxisLabels = Array.Empty<string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReadings();
+    }
+
+    private async Task LoadReadings()
+    {
+        options.ChartPalette = new[] { "#ff5300" };
+
+        var res = await WeatherService.ListAsync();
+        if (res.IsSuccess && res.Value is not null && res.Value.Any())
+        {
+            _items = res.Value.OrderBy(x => x.ObservedAt).ToList();
+        }
+        else
+        {
+            Snackbar.Add("Failed to list data.", Severity.Warning);
+        }
+
+        XAxisLabels = _items.Select(x => x.ObservedAt.ToString("MMM")).ToArray();
+        Series = new List<ChartSeries>
+        {
+            new ChartSeries
+            {
+                Name = "Temperature (°C)",
+                Data = _items.Select(x => Convert.ToDouble(x.TemperatureC)).ToArray(),
+                ShowDataMarkers = true
+            }
+        };
+
+        options.InterpolationOption = InterpolationOption.NaturalSpline;
+        options.YAxisFormat = "N1";
+    }
+
+    private void EditReading(long id)
+    {
+        NavigationManager.NavigateTo($"/weather/edit/{id}");
+    }
+}
