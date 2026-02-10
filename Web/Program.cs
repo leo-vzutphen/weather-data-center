@@ -20,6 +20,7 @@ var cs = builder.Configuration.GetConnectionString("AppDb")
 await using var connection = new NpgsqlConnection(cs);
 await new MigrationRunner(connection)
     .Add(new AddWeatherReadingsTable())
+    .Add(new SeedWeatherReadings())
     .ApplyMigrationsAsync();
 
 builder.Services.AddDbContextFactory<WeatherDbContext>(opt =>
