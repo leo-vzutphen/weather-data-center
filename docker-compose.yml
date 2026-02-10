@@ -1,4 +1,4 @@
-﻿services:
+services:
   pgsql:
     image: postgres:18
     restart: always

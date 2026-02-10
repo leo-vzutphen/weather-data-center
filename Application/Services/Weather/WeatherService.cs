@@ -1,4 +1,4 @@
-﻿﻿namespace Application.Services.Weather;
+﻿namespace Application.Services.Weather;
 
 using Common;
 using Data;
