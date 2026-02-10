@@ -2,6 +2,7 @@
 
 @using Data
 @using Application.Services.Weather
+@using System.Globalization
 
 @inject WeatherService WeatherService
 @inject ISnackbar Snackbar
@@ -22,13 +23,13 @@
             </MudItem>
 
             <MudItem xs="12" md="4">
-                <MudNumericField T="decimal" Label="Temperature C" @bind-Value="_model.TemperatureC" Required="true" />
+                <MudNumericField T="decimal" Label="Temperature C" @bind-Value="_model.TemperatureC" Required="true" Culture="@CultureInfo.InvariantCulture" Format="0.00" />
             </MudItem>
             <MudItem xs="12" md="4">
                 <MudNumericField T="int" Label="Humidity %" @bind-Value="_model.Humidity" Required="true" />
             </MudItem>
             <MudItem xs="12" md="4">
-                <MudNumericField T="decimal?" Label="Wind (km/h)" @bind-Value="_model.WindKmh" />
+                <MudNumericField T="decimal?" Label="Wind (km/h)" @bind-Value="_model.WindKmh" Culture="@CultureInfo.InvariantCulture" Format="0.00" />
             </MudItem>
 
             <MudItem xs="12" md="6">
