@@ -1,23 +1,39 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu/>
-    </div>
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+<MudLayout>
+    <MudAppBar Dense="true" Elevation="1">
+        <MudText Typo="Typo.h6">Weather Data Center</MudText>
+        <MudSpacer />
+    </MudAppBar>
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+    <MudDrawer Open="true" Variant="DrawerVariant.Responsive" Elevation="1">
+        <MudNavMenu>
+            <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
+                Home
+            </MudNavLink>
+            <MudNavGroup Title="Weather" Icon="@Icons.Material.Filled.Cloud" Expanded="true">
+                <MudNavLink Href="weather" Icon="@Icons.Material.Filled.List">
+                    List
+                </MudNavLink>
+                <MudNavLink Href="weather/add" Icon="@Icons.Material.Filled.Add">
+                    Add
+                </MudNavLink>
+            </MudNavGroup>
+        </MudNavMenu>
+    </MudDrawer>
 
-<div id="blazor-error-ui" data-nosnippet>
+    <MudMainContent Class="app-main">
+        @Body
+    </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui">
     An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
 </div>

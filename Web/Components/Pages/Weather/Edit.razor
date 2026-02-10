@@ -1,0 +1,108 @@
+﻿@page "/weather/edit/{Id:long}"
+
+@using Data
+@using Application.Services.Weather
+
+@inject WeatherService WeatherService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Weather</PageTitle>
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5">Edit Weather Reading</MudText>
+
+    <MudForm @ref="form" Model="_model">
+        <MudGrid Class="mt-4">
+            <MudItem xs="12" md="6">
+                <MudDatePicker Label="Observed date" @bind-Date="_date" Required="true" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTimePicker Label="Observed time" @bind-Time="_time" Required="true" />
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudNumericField T="decimal" Label="Temperature C" @bind-Value="_model.TemperatureC" Required="true" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField T="int" Label="Humidity %" @bind-Value="_model.Humidity" Required="true" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField T="decimal?" Label="Wind (km/h)" @bind-Value="_model.WindKmh" />
+            </MudItem>
+
+            <MudItem xs="12" md="6">
+                <MudTextField Label="Source" @bind-Value="_model.Source" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField Label="Notes" @bind-Value="_model.Notes" />
+            </MudItem>
+        </MudGrid>
+
+        <MudStack Row Class="mt-4" Justify="Justify.FlexEnd" Spacing="2">
+            <MudButton Variant="Variant.Text" OnClick="Back">Cancel</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+        </MudStack>
+    </MudForm>
+</MudPaper>
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private MudForm? form;
+    private WeatherReading _model = new();
+    private DateTime? _date;
+    private TimeSpan? _time;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await WeatherService.GetAsync(Id);
+        if (!result.IsSuccess || result.Value is null)
+        {
+            Snackbar.Add("Weather reading not found.", Severity.Error);
+            Navigation.NavigateTo("/weather");
+            return;
+        }
+
+        _model = result.Value;
+        _date = _model.ObservedAt.LocalDateTime.Date;
+        _time = _model.ObservedAt.LocalDateTime.TimeOfDay;
+    }
+
+    private async Task Save()
+    {
+        if (_date is null || _time is null)
+        {
+            Snackbar.Add("Select correct date and time", Severity.Error);
+            return;
+        }
+
+        _model.ObservedAt = new DateTimeOffset(
+            _date.Value.Date + _time.Value,
+            DateTimeOffset.Now.Offset
+        );
+
+        await form!.Validate();
+        if (!form.IsValid)
+        {
+            Snackbar.Add("Check data", Severity.Warning);
+            return;
+        }
+
+        var result = await WeatherService.EditAsync(_model);
+        if (result.IsSuccess)
+        {
+            Snackbar.Add("Weather reading updated.", Severity.Success);
+            Navigation.NavigateTo("/weather");
+        }
+        else
+        {
+            Snackbar.Add($"{result.Error?.Code}: {result.Error?.Message}", Severity.Error);
+        }
+    }
+
+    private void Back()
+    {
+        Navigation.NavigateTo("/weather");
+    }
+}

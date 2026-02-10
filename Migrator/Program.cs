@@ -1,3 +1,17 @@
-﻿// See https://aka.ms/new-console-template for more information
+﻿using Npgsql;
+using Migrator;
+using Migrator.Migrations;
 
-Console.WriteLine("Hello, World!");
+
+
+var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__AppDb") ?? throw new Exception("Missing ConnectionSetings__AppDb");
+
+
+await using var connection = new NpgsqlConnection(connectionString);
+await connection.OpenAsync();
+
+await new MigrationRunner(connection)
+    .Add(new AddWeatherReadingsTable())
+    .ApplyMigrationsAsync();
+
+Console.WriteLine("Migrations applied.");

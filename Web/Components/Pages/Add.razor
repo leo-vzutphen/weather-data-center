@@ -1,0 +1,89 @@
+﻿@page "/weather/add"
+
+@using Data
+@using Application.Services.Weather
+
+@inject WeatherService WeatherService
+@inject ISnackbar Snackbar
+
+<PageTitle>Add Weather</PageTitle>
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5">Add Weather Reading</MudText>
+
+    <MudForm @ref="form" Model="_model">
+        <MudGrid Class="mt-4">
+            <MudItem xs="12" md="6">
+                <MudDatePicker Label="Observed date" @bind-Date="_date" Required="true" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTimePicker Label="Observed time" @bind-Time="_time" Required="true" />
+            </MudItem>
+
+            <MudItem xs="12" md="4">
+                <MudNumericField T="decimal" Label="Temperature C" @bind-Value="_model.TemperatureC" Required="true" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField T="int" Label="Humidity %" @bind-Value="_model.Humidity" Required="true" />
+            </MudItem>
+            <MudItem xs="12" md="4">
+                <MudNumericField T="decimal?" Label="Wind (km/h)" @bind-Value="_model.WindKmh" />
+            </MudItem>
+
+            <MudItem xs="12" md="6">
+                <MudTextField Label="Source" @bind-Value="_model.Source" />
+            </MudItem>
+            <MudItem xs="12" md="6">
+                <MudTextField Label="Notes" @bind-Value="_model.Notes" />
+            </MudItem>
+        </MudGrid>
+
+        <MudStack Row Class="mt-4" Justify="Justify.FlexEnd">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+        </MudStack>
+    </MudForm>
+</MudPaper>
+
+@code {
+    private MudForm? form;
+
+    private WeatherReading _model = new()
+    {
+        ObservedAt = DateTimeOffset.Now
+    };
+
+    private DateTime? _date = DateTime.Now.Date;
+    private TimeSpan? _time = DateTime.Now.TimeOfDay;
+
+    private async Task Save()
+    {
+        if (_date is null || _time is null)
+        {
+            Snackbar.Add("Select correct date and time", Severity.Error);
+            return;
+        }
+
+        _model.ObservedAt = new DateTimeOffset(
+            _date.Value.Date + _time.Value,
+            DateTimeOffset.Now.Offset
+        );
+
+        await form!.Validate();
+        if (!form.IsValid)
+        {
+            Snackbar.Add("Check data", Severity.Warning);
+            return;
+        }
+
+        var result = await WeatherService.CreateAsync(_model);
+        if (result.IsSuccess)
+        {
+            Snackbar.Add("Weather reading saved.", Severity.Success);
+            _model = new WeatherReading { ObservedAt = DateTimeOffset.Now };
+        }
+        else
+        {
+            Snackbar.Add($"{result.Error?.Code}: {result.Error?.Message}", Severity.Error);
+        }
+    }
+}

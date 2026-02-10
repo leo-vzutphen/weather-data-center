@@ -1,10 +1,32 @@
+using Application.Extensions;
+using Data.Contexts;
+using Microsoft.EntityFrameworkCore;
+using Migrator;
+using Migrator.Migrations;
+using MudBlazor.Services;
+using Npgsql;
 using Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents()
+    .AddCircuitOptions(o => o.DetailedErrors = true);
+
+var cs = builder.Configuration.GetConnectionString("AppDb")
+             ?? throw new InvalidOperationException("Missing ConnectionStrings:AppDb");
+
+await using var connection = new NpgsqlConnection(cs);
+await new MigrationRunner(connection)
+    .Add(new AddWeatherReadingsTable())
+    .ApplyMigrationsAsync();
+
+builder.Services.AddDbContextFactory<WeatherDbContext>(opt =>
+    opt.UseNpgsql(cs));
+
+builder.Services.AddMudServices();
+builder.Services.AddWeatherDataServices(builder.Configuration);
 
 var app = builder.Build();
 
@@ -12,17 +34,14 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
-
+app.UseStaticFiles();
 app.UseAntiforgery();
 
-app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+
 
 app.Run();

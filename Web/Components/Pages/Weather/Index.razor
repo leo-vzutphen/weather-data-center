@@ -1,0 +1,79 @@
+﻿@page "/weather"
+
+@using Data
+@using Application.Services.Weather
+
+@inject WeatherService WeatherService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>Weather List</PageTitle>
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5">Weather Readings</MudText>
+
+    <MudTable Items="_items" Dense="true" Class="mt-4">
+        <HeaderContent>
+            <MudTh>Observed</MudTh>
+            <MudTh>Temp °C</MudTh>
+            <MudTh>Humidity %</MudTh>
+            <MudTh>Wind km/h</MudTh>
+            <MudTh>Source</MudTh>
+            <MudTh>Notes</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Observed">@context.ObservedAt.LocalDateTime</MudTd>
+            <MudTd DataLabel="Temp">@context.TemperatureC</MudTd>
+            <MudTd DataLabel="Humidity">@context.Humidity</MudTd>
+            <MudTd DataLabel="Wind">@context.WindKmh</MudTd>
+            <MudTd DataLabel="Source">@context.Source</MudTd>
+            <MudTd DataLabel="Notes">@context.Notes</MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" Size="Size.Small" OnClick="@(() => Edit(context.Id))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="@(() => Delete(context.Id))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<WeatherReading> _items = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var result = await WeatherService.ListAsync();
+        if (result.IsSuccess && result.Value is not null)
+        {
+            _items = result.Value;
+        }
+        else
+        {
+            Snackbar.Add("Could not load weather readings.", Severity.Error);
+        }
+    }
+
+    private void Edit(long id)
+    {
+        Navigation.NavigateTo($"/weather/edit/{id}");
+    }
+
+    private async Task Delete(long id)
+    {
+        var result = await WeatherService.DeleteAsync(id);
+        if (result.IsSuccess)
+        {
+            Snackbar.Add("Deleted.", Severity.Success);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add($"{result.Error?.Code}: {result.Error?.Message}", Severity.Error);
+        }
+    }
+}
